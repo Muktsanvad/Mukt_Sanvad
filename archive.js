@@ -28,16 +28,36 @@ function renderCalendar(){
     cal.append(b);
   }
 }
-function openReader(k){
-  selected=k;const original=ISSUES[k];const inline=original.replace('www.dropbox.com','www.dropbox.com').replace('dl=0','raw=1');
-  const download=original.replace('dl=0','dl=1');
-  $('readerTitle').textContent=dateLabel(k)+' का अंक';
-  $('pdfFrame').src=inline;
-  $('downloadBtn').href=download;
-  $('openOriginalBtn').href=original;
-  $('archiveHome').hidden=true;$('pdfReader').hidden=false;
-  window.scrollTo({top:0,behavior:'smooth'});
+
+function openReader(k) {
+  selected = k;
+
+  const original = ISSUES[k];
+  const inline = original.replace('dl=0', 'raw=1');
+  const download = original.replace('dl=0', 'dl=1');
+
+  // Mobile: PDF सीधे उसी टैब में खोलें
+  const isMobile =
+    window.matchMedia('(max-width: 768px)').matches ||
+    window.matchMedia('(pointer: coarse)').matches;
+
+  if (isMobile) {
+    window.location.href = inline;
+    return;
+  }
+
+  // Desktop: वेबसाइट के अंदर PDF Reader
+  $('readerTitle').textContent = dateLabel(k) + ' का अंक';
+  $('pdfFrame').src = inline;
+  $('downloadBtn').href = download;
+  $('openOriginalBtn').href = original;
+
+  $('archiveHome').hidden = true;
+  $('pdfReader').hidden = false;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
 function backToCalendar(){
   $('pdfFrame').src='about:blank';$('pdfReader').hidden=true;$('archiveHome').hidden=false;renderCalendar();window.scrollTo({top:0,behavior:'smooth'});
 }
