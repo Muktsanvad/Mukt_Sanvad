@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172033">
+<title>पुराने अंक | मुक्त संवाद</title>
+<link rel="stylesheet" href="./archive.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="./index.html"><span class="brand-name">मुक्त संवाद</span><span class="tagline">राष्ट्रीय हिंदी साप्ताहिक समाचार पत्र</span></a>
+  <span class="archive-label">डिजिटल अंक संग्रह</span>
+</header>
+<main class="wrap">
+<section id="archiveHome">
+  <section class="intro"><p class="eyebrow">MUKT SANVAD · DIGITAL ARCHIVE</p><h1>पुराने अंक देखें</h1><p>वर्ष और महीना चुनें। उपलब्ध शनिवार की तारीख पर क्लिक करके अखबार इसी पेज पर पढ़ें या डाउनलोड करें।</p></section>
+  <section class="panel">
+    <div class="selectors">
+      <label>वर्ष<select id="yearSelect"><option value="2026">2026</option></select></label>
+      <label>महीना<select id="monthSelect"><option value="11">नवंबर</option><option value="12" selected>दिसंबर</option></select></label>
+    </div>
+    <div class="calendar-head"><button id="prevMonth" class="nav-btn" type="button" aria-label="पिछला महीना">‹</button><h2 id="monthTitle">दिसंबर 2026</h2><button id="nextMonth" class="nav-btn" type="button" aria-label="अगला महीना">›</button></div>
+    <div class="calendar" id="calendar" aria-label="प्रकाशन कैलेंडर"></div>
+    <div class="legend"><span><i class="dot available"></i> PDF उपलब्ध</span><span><i class="dot upcoming"></i> आगामी अंक</span></div>
+  </section>
+</section>
+<section class="reader panel" id="pdfReader" hidden aria-label="अखबार PDF रीडर">
+  <div class="reader-head">
+    <div><p class="eyebrow">MUKT SANVAD · PDF READER</p><h2 id="readerTitle">अखबार</h2><p id="readerHint">PDF इसी पेज पर खुल रही है।</p></div>
+    <button id="backBtn" class="btn secondary" type="button">← कैलेंडर पर वापस</button>
+  </div>
+  <div class="reader-actions">
+    <a id="downloadBtn" class="btn primary" href="#" target="_blank" rel="noopener">↓ PDF डाउनलोड करें</a>
+    <a id="openOriginalBtn" class="btn secondary" href="#" target="_blank" rel="noopener">Dropbox में खोलें</a>
+  </div>
+  <div class="pdf-frame-wrap"><iframe id="pdfFrame" title="मुक्त संवाद अखबार PDF" loading="lazy"></iframe></div>
+  <p class="footnote">यदि PDF इस पेज में न खुले, तो “Dropbox में खोलें” चुनें। डाउनलोड बटन PDF को डाउनलोड मोड में खोलेगा।</p>
+</section>
+</main>
+<footer>© मुक्त संवाद | राष्ट्रीय हिंदी साप्ताहिक समाचार पत्र</footer>
+<script src="./archive.js"></script>
+</body></html>
