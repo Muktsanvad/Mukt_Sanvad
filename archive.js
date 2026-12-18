@@ -5,15 +5,20 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdf.worker.mjs";
 const SUPABASE_STORAGE =
   "https://iqfupfcbcfybkazuxdlv.supabase.co/storage/v1/object/public/newspaper-archive";
 
-const ISSUES = {
-  "2026-11-07": `${SUPABASE_STORAGE}/2026/November/07.pdf`,
-  "2026-11-14": `${SUPABASE_STORAGE}/2026/November/14.pdf`,
-  "2026-11-21": `${SUPABASE_STORAGE}/2026/November/21.pdf`,
-  "2026-11-28": `${SUPABASE_STORAGE}/2026/November/28.pdf`,
 
-  "2026-12-05": `${SUPABASE_STORAGE}/2026/December/05.pdf`,
-  "2026-12-12": `${SUPABASE_STORAGE}/2026/December/12.pdf`
+const SUPABASE_STORAGE =
+  "https://iqfupfcbcfybkazuxdlv.supabase.co/storage/v1/object/public/newspaper-archive/";
+
+const ISSUES = {
+  "2026-11-07": SUPABASE_STORAGE + "2026/November/07.pdf",
+  "2026-11-14": SUPABASE_STORAGE + "2026/November/14.pdf",
+  "2026-11-21": SUPABASE_STORAGE + "2026/November/21.pdf",
+  "2026-11-28": SUPABASE_STORAGE + "2026/November/28.pdf",
+
+  "2026-12-05": SUPABASE_STORAGE + "2026/December/05.pdf",
+  "2026-12-12": SUPABASE_STORAGE + "2026/December/12.pdf"
 };
+
 
 const UPCOMING = ['2026-12-19', '2026-12-26'];
 
@@ -136,7 +141,7 @@ async function openReader(key) {
     currentPage = 1;
     zoomLevel = 1;
 
-    const url = ISSUES[key].replace('dl=0','raw=1');
+   const url = ISSUES[key];
 
     loadingTask = pdfjsLib.getDocument({
       url,
