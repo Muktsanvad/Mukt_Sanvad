@@ -28,8 +28,15 @@
 <section class="reader panel" id="pdfReader" hidden aria-label="अखबार PDF रीडर">
   <div class="reader-head">
     <div><p class="eyebrow">MUKT SANVAD · PDF READER</p><h2 id="readerTitle">अखबार</h2><p id="readerHint">PDF इसी पेज पर खुल रही है।</p></div>
-    <button id="backBtn" class="btn secondary" type="button">← कैलेंडर पर वापस</button>
-  </div>
+    <div class="reader-nav">
+  <button id="backBtn" class="btn secondary" type="button">
+    ← कैलेंडर पर वापस
+  </button>
+
+  <a id="homeBtn" class="btn home-btn" href="./index.html">
+    ⌂ मुख्य पृष्ठ पर जाएँ
+  </a>
+    </div>
   <div class="reader-actions">
     <a id="downloadBtn" class="btn primary" href="#" target="_blank" rel="noopener">↓ PDF डाउनलोड करें</a>
     <a id="openOriginalBtn" class="btn secondary" href="#" target="_blank" rel="noopener">Dropbox में खोलें</a>
