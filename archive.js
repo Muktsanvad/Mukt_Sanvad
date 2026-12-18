@@ -2,14 +2,17 @@
 import * as pdfjsLib from "./pdf.mjs";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdf.worker.mjs";
+const SUPABASE_STORAGE =
+  "https://iqfupfcbcfybkazuxdlv.supabase.co/storage/v1/object/public/newspaper-archive";
 
 const ISSUES = {
-  '2026-11-07': 'https://www.dropbox.com/scl/fi/yapsti1gmiz0s2idssr4n/07.pdf?rlkey=339ya5tbhtsglyt4uf53sp15e&dl=0',
-  '2026-11-14': 'https://www.dropbox.com/scl/fi/gqcmpc3dxq0modh98m8x9/14.pdf?rlkey=pdh26x2bzc6sijxwo2cdcnxiu&dl=0',
-  '2026-11-21': 'https://www.dropbox.com/scl/fi/f7u66104i17lzst0ha6xu/21.pdf?rlkey=fn5im4ctia1ue1oq3w8px6zhx&dl=0',
-  '2026-11-28': 'https://www.dropbox.com/scl/fi/j18w3nk30dxa9fkjq5gjn/28.pdf?rlkey=1fzum0gvbodhuuhrxfdtrx1wu&dl=0',
-  '2026-12-05': 'https://www.dropbox.com/scl/fi/ees44899ueltcc7y461n2/05.pdf?rlkey=1m9zffukcxrs8wfnpq7bmwkox&dl=0',
-  '2026-12-12': 'https://www.dropbox.com/scl/fi/ik0k3lq9vlor3328r7d87/12.pdf?rlkey=adm4pchf6k5562a7qe4sknu3j&dl=0'
+  "2026-11-07": `${SUPABASE_STORAGE}/2026/November/07.pdf`,
+  "2026-11-14": `${SUPABASE_STORAGE}/2026/November/14.pdf`,
+  "2026-11-21": `${SUPABASE_STORAGE}/2026/November/21.pdf`,
+  "2026-11-28": `${SUPABASE_STORAGE}/2026/November/28.pdf`,
+
+  "2026-12-05": `${SUPABASE_STORAGE}/2026/December/05.pdf`,
+  "2026-12-12": `${SUPABASE_STORAGE}/2026/December/12.pdf`
 };
 
 const UPCOMING = ['2026-12-19', '2026-12-26'];
@@ -111,36 +114,24 @@ function showPdfError(message) {
 async function openReader(key) {
   selected = key;
 
-  const fileId = "1RKRY0gu3d6SSc0AfIHvwJ4JhU4R0IGoV";
-
-  const inline =
-    `https://drive.google.com/file/d/${fileId}/preview`;
-
-  const download =
-    `https://drive.google.com/uc?export=download&id=${fileId}`;
-
-  const original =
-    `https://drive.google.com/file/d/${fileId}/view`;
-
   $('archiveHome').hidden = true;
   $('pdfReader').hidden = false;
 
-  $('readerTitle').textContent = dateLabel(key) + ' का अंक';
+  $('readerTitle').textContent =
+    dateLabel(key) + ' का अंक';
+
   $('readerHint').textContent = 'PDF लोड हो रही है...';
 
-  $('pdfFrame').src = inline;
-  $('downloadBtn').href = download;
-  $('openOriginalBtn').href = original;
+  $('pdfStatus').hidden = false;
+  $('pdfError').hidden = true;
+
+  $('downloadBtn').href = ISSUES[key];
+  $('downloadBtn').download = key + '.pdf';
 
   window.scrollTo({top:0,behavior:'smooth'});
+
+  await loadPDF(key);
 }
-
-async function loadPDF(key) {
-  try {
-    if(loadingTask) {
-      try { await loadingTask.destroy(); } catch(e) {}
-    }
-
     pdfDocument = null;
     currentPage = 1;
     zoomLevel = 1;
