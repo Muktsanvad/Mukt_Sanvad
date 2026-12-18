@@ -4,22 +4,20 @@ import * as pdfjsLib from "./pdf.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdf.worker.mjs";
 
 // ======================================
-// SUPABASE STORAGE SETTINGS
+// SUPABASE STORAGE
 // ======================================
 
-const SUPABASE_PDF_BASE =
-  "https://iqfupfcbcfybkazuxdlv.supabase.co/storage/v1/object/public/newspaper-archive";
+const BASE =
+"https://iqfupfcbcfybkazuxdlv.supabase.co/storage/v1/object/public/newspaper-archive";
 
 const ISSUES = {
-  // NOVEMBER 2026
-  "2026-11-07": `${SUPABASE_PDF_BASE}/2026/November/07.pdf`,
-  "2026-11-14": `${SUPABASE_PDF_BASE}/2026/November/14.pdf`,
-  "2026-11-21": `${SUPABASE_PDF_BASE}/2026/November/21.pdf`,
-  "2026-11-28": `${SUPABASE_PDF_BASE}/2026/November/28.pdf`,
+  "2026-11-07": `${BASE}/2026/November/07.pdf`,
+  "2026-11-14": `${BASE}/2026/November/14.pdf`,
+  "2026-11-21": `${BASE}/2026/November/21.pdf`,
+  "2026-11-28": `${BASE}/2026/November/28.pdf`,
 
-  // DECEMBER 2026
-  "2026-12-05": `${SUPABASE_PDF_BASE}/2026/December/05.pdf`,
-  "2026-12-12": `${SUPABASE_PDF_BASE}/2026/December/12.pdf`
+  "2026-12-05": `${BASE}/2026/December/05.pdf`,
+  "2026-12-12": `${BASE}/2026/December/12.pdf`
 };
 
 const UPCOMING = [
@@ -38,14 +36,19 @@ const WEEKDAYS = [
 ];
 
 // ======================================
-// READER VARIABLES
+// VARIABLES
 // ======================================
+
+const $ = id => document.getElementById(id);
 
 let year = 2026;
 let month = 11;
 let selected = "2026-12-05";
 
 let pdfDocument = null;
+let loadingTask = null;
+let renderTask = null;
+
 let currentPage = 1;
 let totalPages = 0;
 
@@ -53,20 +56,19 @@ let zoomLevel = 1;
 let baseWidth = 0;
 let baseHeight = 0;
 
-let renderTask = null;
-let loadingTask = null;
+let loadToken = 0;
 let renderToken = 0;
 
 let pinchDistance = 0;
 let pinchStartZoom = 1;
 
-const $ = id => document.getElementById(id);
+let pointers = new Map();
 
 // ======================================
 // DATE HELPERS
 // ======================================
 
-function dateKey(y, m, d) {
+function dateKey(y,m,d) {
   return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
 }
 
@@ -88,7 +90,7 @@ function renderCalendar() {
     `${MONTHS[month]} ${year}`;
 
   const cal = $("calendar");
-  cal.innerHTML = "";
+  cal.replaceChildren();
 
   WEEKDAYS.forEach(day => {
     const el = document.createElement("div");
@@ -100,16 +102,15 @@ function renderCalendar() {
   const first = new Date(year,month,1).getDay();
   const total = new Date(year,month+1,0).getDate();
 
-  for(let i=0; i<first; i++) {
+  for(let i=0;i<first;i++) {
     const el = document.createElement("div");
     el.className = "day empty";
     cal.append(el);
   }
 
-  for(let d=1; d<=total; d++) {
+  for(let d=1;d<=total;d++) {
 
     const key = dateKey(year,month,d);
-
     const available = Object.hasOwn(ISSUES,key);
     const upcoming = UPCOMING.includes(key);
 
@@ -124,20 +125,22 @@ function renderCalendar() {
 
     button.disabled = !available && !upcoming;
 
-    button.innerHTML =
-      `<span>${d}</span>` +
-      (available
-        ? "<small>PDF उपलब्ध</small>"
-        : upcoming
-        ? "<small>आगामी</small>"
-        : "");
+    const number = document.createElement("span");
+    number.textContent = d;
+    button.append(number);
 
-    if(available) {
-      button.addEventListener("click", () => openReader(key));
+    if(available || upcoming) {
+      const small = document.createElement("small");
+      small.textContent = available ? "PDF उपलब्ध" : "आगामी";
+      button.append(small);
     }
 
-    else if(upcoming) {
-      button.addEventListener("click", () => {
+    if(available) {
+      button.addEventListener("click",() => openReader(key));
+    }
+
+    if(upcoming) {
+      button.addEventListener("click",() => {
         selected = key;
         renderCalendar();
       });
@@ -161,35 +164,41 @@ async function openReader(key) {
   $("readerTitle").textContent =
     dateLabel(key) + " का अंक";
 
-  $("readerHint").textContent =
-    "PDF लोड हो रही है...";
+  $("readerHint").textContent = "PDF लोड हो रही है...";
 
   $("pdfStatus").hidden = false;
-  $("pdfStatus").textContent =
-    "अखबार लोड हो रहा है...";
+  $("pdfStatus").textContent = "अखबार लोड हो रहा है...";
 
   $("pdfError").hidden = true;
 
   $("pdfPages").replaceChildren();
+  $("pageThumbnails").replaceChildren();
 
   $("downloadBtn").href =
-    ISSUES[key] + "?download=" + key.slice(-2) + ".pdf";
+    ISSUES[key] + "?download=1";
 
-  $("downloadBtn").removeAttribute("download");
+  $("downloadBtn").download =
+    "Mukt-Sanvad-" + key + ".pdf";
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  $("pageNumber").value = 1;
+  $("pageTotal").textContent = "/ 0";
+  $("zoomLabel").textContent = "100%";
+
+  $("prevPage").disabled = true;
+  $("nextPage").disabled = true;
+
+  window.scrollTo({top:0,behavior:"smooth"});
 
   await loadPDF(key);
 }
 
 // ======================================
-// LOAD PDF FROM SUPABASE
+// LOAD PDF
 // ======================================
 
 async function loadPDF(key) {
+
+  const myToken = ++loadToken;
 
   try {
 
@@ -205,41 +214,54 @@ async function loadPDF(key) {
       loadingTask = null;
     }
 
-    pdfDocument = null;
+    if(myToken !== loadToken) return;
 
+    if(pdfDocument) {
+      try { await pdfDocument.destroy(); } catch(e) {}
+    }
+
+    pdfDocument = null;
     currentPage = 1;
     totalPages = 0;
     zoomLevel = 1;
 
-    $("pdfPages").replaceChildren();
-
-    const url = ISSUES[key];
-
     loadingTask = pdfjsLib.getDocument({
-      url: url,
+      url: ISSUES[key],
       withCredentials: false,
       disableRange: true,
       disableStream: true
     });
 
-    pdfDocument = await loadingTask.promise;
+    const task = loadingTask;
+    const document = await task.promise;
 
-    totalPages = pdfDocument.numPages;
+    if(myToken !== loadToken) {
+      await document.destroy();
+      return;
+    }
 
-    $("pageTotal").textContent =
-      "/ " + totalPages;
+    pdfDocument = document;
+    totalPages = document.numPages;
 
+    if(totalPages < 1) {
+      throw new Error("PDF में कोई पेज नहीं मिला।");
+    }
+
+    $("pageTotal").textContent = "/ " + totalPages;
     $("pageNumber").max = totalPages;
-    $("pageNumber").value = 1;
-
-    $("readerHint").textContent =
-      totalPages + " पेज उपलब्ध";
+    $("readerHint").textContent = totalPages + " पेज उपलब्ध";
 
     await showPage(1);
+
+    if(myToken !== loadToken) return;
+
+    generateThumbnails(myToken);
 
   }
 
   catch(error) {
+
+    if(myToken !== loadToken) return;
 
     console.error("PDF loading error:",error);
 
@@ -247,20 +269,19 @@ async function loadPDF(key) {
       "PDF लोड नहीं हो सकी। Supabase में PDF का नाम, Folder और Public Access जाँचें। विवरण: " +
       error.message
     );
-
   }
 }
 
 // ======================================
-// PDF ERROR
+// ERROR
 // ======================================
 
 function showPdfError(message) {
 
   $("pdfStatus").hidden = true;
   $("pdfError").hidden = false;
-
   $("pdfError").textContent = message;
+
 }
 
 // ======================================
@@ -280,14 +301,13 @@ async function showPage(number) {
 
   currentPage = Math.max(
     1,
-    Math.min(totalPages,number)
+    Math.min(totalPages,Number(number)||1)
   );
 
   $("pageNumber").value = currentPage;
 
   $("pdfStatus").hidden = false;
   $("pdfStatus").textContent = "पेज तैयार हो रहा है...";
-
   $("pdfError").hidden = true;
 
   try {
@@ -300,20 +320,16 @@ async function showPage(number) {
 
     const availableWidth = Math.max(
       260,
-      Math.min(viewer.clientWidth-24,1000)
+      Math.min(viewer.clientWidth-24,1100)
     );
 
-    const originalViewport =
-      page.getViewport({scale:1});
+    const original = page.getViewport({scale:1});
 
     const fitScale =
-      availableWidth / originalViewport.width;
+      availableWidth / original.width;
 
-    baseWidth =
-      originalViewport.width * fitScale;
-
-    baseHeight =
-      originalViewport.height * fitScale;
+    baseWidth = original.width * fitScale;
+    baseHeight = original.height * fitScale;
 
     const renderScale = Math.min(
       2,
@@ -321,35 +337,34 @@ async function showPage(number) {
     );
 
     const viewport = page.getViewport({
-      scale: fitScale * renderScale
+      scale:fitScale * renderScale
     });
 
     const canvas = document.createElement("canvas");
+
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
 
     const context = canvas.getContext("2d",{
       alpha:false
     });
 
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-
     canvas.style.width = baseWidth + "px";
     canvas.style.height = baseHeight + "px";
 
-    const pageWrap = document.createElement("div");
+    const wrap = document.createElement("div");
 
-    pageWrap.className = "pdf-page-wrap";
+    wrap.className = "pdf-page-wrap";
+    wrap.style.width = baseWidth + "px";
+    wrap.style.height = baseHeight + "px";
 
-    pageWrap.style.width = baseWidth + "px";
-    pageWrap.style.height = baseHeight + "px";
+    wrap.append(canvas);
 
-    pageWrap.append(canvas);
-
-    $("pdfPages").replaceChildren(pageWrap);
+    $("pdfPages").replaceChildren(wrap);
 
     renderTask = page.render({
-      canvasContext: context,
-      viewport: viewport
+      canvasContext:context,
+      viewport
     });
 
     await renderTask.promise;
@@ -362,14 +377,15 @@ async function showPage(number) {
 
     $("pdfStatus").hidden = true;
 
-    $("pdfViewer").scrollTop = 0;
-    $("pdfViewer").scrollLeft = 0;
+    $("pdfViewer").scrollTo({
+      top:0,
+      left:0
+    });
 
-    $("prevPage").disabled =
-      currentPage === 1;
+    $("prevPage").disabled = currentPage === 1;
+    $("nextPage").disabled = currentPage === totalPages;
 
-    $("nextPage").disabled =
-      currentPage === totalPages;
+    updateActiveThumbnail();
 
   }
 
@@ -378,12 +394,114 @@ async function showPage(number) {
     if(error.name === "RenderingCancelledException") return;
 
     console.error("Page render error:",error);
-
-    showPdfError(
-      "पेज Render नहीं हो सका: " + error.message
-    );
+    showPdfError("पेज Render नहीं हो सका: " + error.message);
 
   }
+}
+
+// ======================================
+// PAGE THUMBNAILS
+// ======================================
+
+async function generateThumbnails(token) {
+
+  if(!pdfDocument) return;
+
+  const container = $("pageThumbnails");
+  container.replaceChildren();
+
+  for(let n=1;n<=totalPages;n++) {
+
+    if(token !== loadToken || !pdfDocument) return;
+
+    try {
+
+      const page = await pdfDocument.getPage(n);
+
+      if(token !== loadToken) return;
+
+      const original = page.getViewport({scale:1});
+
+      const scale = 76 / original.width;
+
+      const viewport = page.getViewport({scale});
+
+      const canvas = document.createElement("canvas");
+
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+
+      const context = canvas.getContext("2d",{
+        alpha:false
+      });
+
+      await page.render({
+        canvasContext:context,
+        viewport
+      }).promise;
+
+      if(token !== loadToken) return;
+
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "page-thumb";
+      button.dataset.page = n;
+
+      const label = document.createElement("span");
+      label.textContent = "पेज " + n;
+
+      button.setAttribute("aria-label","पेज " + n + " खोलें");
+
+      button.append(canvas,label);
+
+      button.addEventListener("click",() => {
+        showPage(n);
+
+        $("pdfViewer").scrollIntoView({
+          behavior:"smooth",
+          block:"start"
+        });
+      });
+
+      container.append(button);
+
+      if(n === currentPage) {
+        button.classList.add("active");
+      }
+
+      if(n % 5 === 0) {
+        await new Promise(resolve => setTimeout(resolve,0));
+      }
+
+    }
+
+    catch(error) {
+      console.error("Thumbnail error:",n,error);
+    }
+  }
+
+  if(token === loadToken) updateActiveThumbnail();
+}
+
+function updateActiveThumbnail() {
+
+  document.querySelectorAll(".page-thumb").forEach(button => {
+
+    const active =
+      Number(button.dataset.page) === currentPage;
+
+    button.classList.toggle("active",active);
+
+    if(active) {
+      button.scrollIntoView({
+        behavior:"smooth",
+        block:"nearest",
+        inline:"center"
+      });
+    }
+
+  });
 }
 
 // ======================================
@@ -396,21 +514,18 @@ function updateZoom() {
 
   if(!wrap) return;
 
-  wrap.style.width =
-    (baseWidth * zoomLevel) + "px";
+  const width = baseWidth * zoomLevel;
+  const height = baseHeight * zoomLevel;
 
-  wrap.style.height =
-    (baseHeight * zoomLevel) + "px";
+  wrap.style.width = width + "px";
+  wrap.style.height = height + "px";
 
   const canvas = wrap.querySelector("canvas");
 
-  if(!canvas) return;
-
-  canvas.style.width =
-    (baseWidth * zoomLevel) + "px";
-
-  canvas.style.height =
-    (baseHeight * zoomLevel) + "px";
+  if(canvas) {
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+  }
 
   $("zoomLabel").textContent =
     Math.round(zoomLevel*100) + "%";
@@ -427,51 +542,152 @@ function changeZoom(amount) {
 }
 
 // ======================================
-// BACK TO CALENDAR
+// PAGE NAVIGATION
 // ======================================
 
-async function backToCalendar() {
+$("prevPage").addEventListener("click",() => {
+  showPage(currentPage-1);
+});
 
-  renderToken++;
+$("nextPage").addEventListener("click",() => {
+  showPage(currentPage+1);
+});
 
-  if(renderTask) {
-    try { renderTask.cancel(); } catch(e) {}
-    renderTask = null;
-  }
+$("pageNumber").addEventListener("change",() => {
 
-  if(loadingTask) {
-    try { await loadingTask.destroy(); } catch(e) {}
-    loadingTask = null;
-  }
+  const number = Number($("pageNumber").value);
 
-  pdfDocument = null;
+  if(!Number.isFinite(number)) return;
 
-  $("pdfPages").replaceChildren();
+  showPage(
+    Math.max(1,Math.min(totalPages,number))
+  );
 
-  $("pdfReader").hidden = true;
-  $("archiveHome").hidden = false;
+});
 
-  renderCalendar();
+// ======================================
+// ZOOM BUTTONS
+// ======================================
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
+$("zoomIn").addEventListener("click",() => {
+  changeZoom(0.25);
+});
+
+$("zoomOut").addEventListener("click",() => {
+  changeZoom(-0.25);
+});
+
+$("zoomReset").addEventListener("click",() => {
+
+  zoomLevel = 1;
+  updateZoom();
+
+  $("pdfViewer").scrollTo({
+    top:0,
+    left:0,
+    behavior:"smooth"
   });
+
+});
+
+// ======================================
+// DESKTOP WHEEL ZOOM
+// ======================================
+
+$("pdfViewer").addEventListener("wheel",event => {
+
+  if(!pdfDocument) return;
+
+  if(event.ctrlKey) return;
+
+  event.preventDefault();
+
+  changeZoom(
+    event.deltaY < 0 ? 0.15 : -0.15
+  );
+
+},{passive:false});
+
+// ======================================
+// MOBILE PINCH ZOOM
+// ======================================
+
+const viewer = $("pdfViewer");
+
+viewer.addEventListener("pointerdown",event => {
+
+  if(event.pointerType !== "touch") return;
+
+  pointers.set(event.pointerId,{
+    x:event.clientX,
+    y:event.clientY
+  });
+
+  if(pointers.size === 2) {
+
+    const points = [...pointers.values()];
+
+    pinchDistance = Math.hypot(
+      points[0].x-points[1].x,
+      points[0].y-points[1].y
+    );
+
+    pinchStartZoom = zoomLevel;
+
+  }
+
+});
+
+viewer.addEventListener("pointermove",event => {
+
+  if(!pointers.has(event.pointerId)) return;
+
+  pointers.set(event.pointerId,{
+    x:event.clientX,
+    y:event.clientY
+  });
+
+  if(pointers.size === 2 && pinchDistance > 0) {
+
+    const points = [...pointers.values()];
+
+    const distance = Math.hypot(
+      points[0].x-points[1].x,
+      points[0].y-points[1].y
+    );
+
+    zoomLevel = Math.max(
+      1,
+      Math.min(8,pinchStartZoom*distance/pinchDistance)
+    );
+
+    updateZoom();
+
+    event.preventDefault();
+  }
+
+},{passive:false});
+
+function releasePointer(event) {
+
+  pointers.delete(event.pointerId);
+
+  if(pointers.size < 2) {
+    pinchDistance = 0;
+  }
+
 }
 
-// ======================================
-// BUTTON EVENTS
-// ======================================
+viewer.addEventListener("pointerup",releasePointer);
+viewer.addEventListener("pointercancel",releasePointer);
 
-$("backBtn").addEventListener(
-  "click",
-  backToCalendar
-);
+// ======================================
+// CALENDAR CONTROLS
+// ======================================
 
 $("yearSelect").addEventListener("change",event => {
 
   year = Number(event.target.value);
-
   renderCalendar();
 
 });
@@ -479,7 +695,6 @@ $("yearSelect").addEventListener("change",event => {
 $("monthSelect").addEventListener("change",event => {
 
   month = Number(event.target.value)-1;
-
   renderCalendar();
 
 });
@@ -510,137 +725,47 @@ $("nextMonth").addEventListener("click",() => {
 
 });
 
-// PAGE NAVIGATION
-
-$("prevPage").addEventListener("click",() => {
-  showPage(currentPage-1);
-});
-
-$("nextPage").addEventListener("click",() => {
-  showPage(currentPage+1);
-});
-
-$("pageNumber").addEventListener("change",() => {
-
-  showPage(Number($("pageNumber").value));
-
-});
-
-// ZOOM BUTTONS
-
-$("zoomIn").addEventListener("click",() => {
-  changeZoom(0.25);
-});
-
-$("zoomOut").addEventListener("click",() => {
-  changeZoom(-0.25);
-});
-
-$("zoomReset").addEventListener("click",() => {
-
-  zoomLevel = 1;
-
-  updateZoom();
-
-});
-
-// DESKTOP MOUSE WHEEL ZOOM
-
-$("pdfViewer").addEventListener("wheel",event => {
-
-  if(!pdfDocument || event.ctrlKey) return;
-
-  event.preventDefault();
-
-  changeZoom(
-    event.deltaY < 0 ? 0.15 : -0.15
-  );
-
-},{passive:false});
-
 // ======================================
-// MOBILE PINCH ZOOM
+// BACK TO CALENDAR
 // ======================================
 
-const pointers = new Map();
+async function backToCalendar() {
 
-$("pdfViewer").addEventListener("pointerdown",event => {
+  loadToken++;
+  renderToken++;
 
-  if(event.pointerType !== "touch") return;
+  if(renderTask) {
+    try { renderTask.cancel(); } catch(e) {}
+    renderTask = null;
+  }
 
-  pointers.set(event.pointerId,{
-    x:event.clientX,
-    y:event.clientY
+  if(loadingTask) {
+    try { await loadingTask.destroy(); } catch(e) {}
+    loadingTask = null;
+  }
+
+  if(pdfDocument) {
+    try { await pdfDocument.destroy(); } catch(e) {}
+  }
+
+  pdfDocument = null;
+
+  $("pdfPages").replaceChildren();
+  $("pageThumbnails").replaceChildren();
+
+  $("pdfReader").hidden = true;
+  $("archiveHome").hidden = false;
+
+  renderCalendar();
+
+  window.scrollTo({
+    top:0,
+    behavior:"smooth"
   });
-
-  if(pointers.size === 2) {
-
-    const points = [...pointers.values()];
-
-    pinchDistance = Math.hypot(
-      points[0].x-points[1].x,
-      points[0].y-points[1].y
-    );
-
-    pinchStartZoom = zoomLevel;
-
-  }
-
-});
-
-$("pdfViewer").addEventListener("pointermove",event => {
-
-  if(!pointers.has(event.pointerId)) return;
-
-  pointers.set(event.pointerId,{
-    x:event.clientX,
-    y:event.clientY
-  });
-
-  if(pointers.size === 2 && pinchDistance > 0) {
-
-    const points = [...pointers.values()];
-
-    const distance = Math.hypot(
-      points[0].x-points[1].x,
-      points[0].y-points[1].y
-    );
-
-    zoomLevel = Math.max(
-      1,
-      Math.min(
-        8,
-        pinchStartZoom * distance / pinchDistance
-      )
-    );
-
-    updateZoom();
-
-    event.preventDefault();
-
-  }
-
-},{passive:false});
-
-function releasePointer(event) {
-
-  pointers.delete(event.pointerId);
-
-  if(pointers.size < 2) {
-    pinchDistance = 0;
-  }
 
 }
 
-$("pdfViewer").addEventListener(
-  "pointerup",
-  releasePointer
-);
-
-$("pdfViewer").addEventListener(
-  "pointercancel",
-  releasePointer
-);
+$("backBtn").addEventListener("click",backToCalendar);
 
 // ======================================
 // INITIALIZE
