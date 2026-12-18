@@ -24,26 +24,45 @@
     <div class="calendar" id="calendar" aria-label="प्रकाशन कैलेंडर"></div>
     <div class="legend"><span><i class="dot available"></i> PDF उपलब्ध</span><span><i class="dot upcoming"></i> आगामी अंक</span></div>
   </section>
-</section>
+
 <section class="reader panel" id="pdfReader" hidden aria-label="अखबार PDF रीडर">
   <div class="reader-head">
-    <div><p class="eyebrow">MUKT SANVAD · PDF READER</p><h2 id="readerTitle">अखबार</h2><p id="readerHint">PDF इसी पेज पर खुल रही है।</p></div>
-    <div class="reader-nav">
-  <button id="backBtn" class="btn secondary" type="button">
-    ← कैलेंडर पर वापस
-  </button>
-
-  <a id="homeBtn" class="btn home-btn" href="./index.html">
-    ⌂ मुख्य पृष्ठ पर जाएँ
-  </a>
+    <div>
+      <p class="eyebrow">MUKT SANVAD · PDF READER</p>
+      <h2 id="readerTitle">अखबार</h2>
+      <p id="readerHint">PDF इसी पेज पर खुल रही है।</p>
     </div>
-  <div class="reader-actions">
-    <a id="downloadBtn" class="btn primary" href="#" target="_blank" rel="noopener">↓ PDF डाउनलोड करें</a>
-    <a id="openOriginalBtn" class="btn secondary" href="#" target="_blank" rel="noopener">Dropbox में खोलें</a>
+
+    <div class="reader-nav">
+      <button id="backBtn" class="btn secondary" type="button">
+        ← कैलेंडर पर वापस
+      </button>
+
+      <a id="homeBtn" class="btn home-btn" href="./index.html">
+        ⌂ मुख्य पृष्ठ पर जाएँ
+      </a>
+    </div>
   </div>
-  <div class="pdf-frame-wrap"><iframe id="pdfFrame" title="मुक्त संवाद अखबार PDF" loading="lazy"></iframe></div>
-  <p class="footnote">यदि PDF इस पेज में न खुले, तो “Dropbox में खोलें” चुनें। डाउनलोड बटन PDF को डाउनलोड मोड में खोलेगा।</p>
+
+  <div class="reader-actions">
+    <a id="downloadBtn" class="btn primary" href="#" target="_blank" rel="noopener">
+      ↓ PDF डाउनलोड करें
+    </a>
+    <a id="openOriginalBtn" class="btn secondary" href="#" target="_blank" rel="noopener">
+      Dropbox में खोलें
+    </a>
+  </div>
+
+  <div class="pdf-frame-wrap">
+    <iframe id="pdfFrame" title="मुक्त संवाद अखबार PDF" loading="lazy"></iframe>
+  </div>
+
+  <p class="footnote">
+    यदि PDF इस पेज में न खुले, तो “Dropbox में खोलें” चुनें।
+    डाउनलोड बटन PDF को डाउनलोड मोड में खोलेगा।
+  </p>
 </section>
+  
 </main>
 <footer>© मुक्त संवाद | राष्ट्रीय हिंदी साप्ताहिक समाचार पत्र</footer>
 <script src="./archive.js"></script>
