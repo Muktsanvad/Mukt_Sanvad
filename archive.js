@@ -111,23 +111,28 @@ function showPdfError(message) {
 async function openReader(key) {
   selected = key;
 
+  const fileId = "1RKRY0gu3d6SSc0AfIHvwJ4JhU4R0IGoV";
+
+  const inline =
+    `https://drive.google.com/file/d/${fileId}/preview`;
+
+  const download =
+    `https://drive.google.com/uc?export=download&id=${fileId}`;
+
+  const original =
+    `https://drive.google.com/file/d/${fileId}/view`;
+
   $('archiveHome').hidden = true;
   $('pdfReader').hidden = false;
 
   $('readerTitle').textContent = dateLabel(key) + ' का अंक';
   $('readerHint').textContent = 'PDF लोड हो रही है...';
-  $('pdfStatus').hidden = false;
-  $('pdfStatus').textContent = 'अखबार लोड हो रहा है...';
-  $('pdfError').hidden = true;
 
-  $('pdfPages').replaceChildren();
-
-  $('downloadBtn').href =
-    ISSUES[key].replace('dl=0','dl=1');
+  $('pdfFrame').src = inline;
+  $('downloadBtn').href = download;
+  $('openOriginalBtn').href = original;
 
   window.scrollTo({top:0,behavior:'smooth'});
-
-  await loadPDF(key);
 }
 
 async function loadPDF(key) {
