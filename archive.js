@@ -2,25 +2,22 @@
 import * as pdfjsLib from "./pdf.mjs";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdf.worker.mjs";
-const SUPABASE_STORAGE =
+
+
+const SUPABASE_PDF_BASE =
   "https://iqfupfcbcfybkazuxdlv.supabase.co/storage/v1/object/public/newspaper-archive";
 
-
-const SUPABASE_STORAGE =
-  "https://iqfupfcbcfybkazuxdlv.supabase.co/storage/v1/object/public/newspaper-archive/";
-
 const ISSUES = {
-  "2026-11-07": SUPABASE_STORAGE + "2026/November/07.pdf",
-  "2026-11-14": SUPABASE_STORAGE + "2026/November/14.pdf",
-  "2026-11-21": SUPABASE_STORAGE + "2026/November/21.pdf",
-  "2026-11-28": SUPABASE_STORAGE + "2026/November/28.pdf",
+  "2026-11-07": `${SUPABASE_PDF_BASE}/2026/November/07.pdf`,
+  "2026-11-14": `${SUPABASE_PDF_BASE}/2026/November/14.pdf`,
+  "2026-11-21": `${SUPABASE_PDF_BASE}/2026/November/21.pdf`,
+  "2026-11-28": `${SUPABASE_PDF_BASE}/2026/November/28.pdf`,
 
-  "2026-12-05": SUPABASE_STORAGE + "2026/December/05.pdf",
-  "2026-12-12": SUPABASE_STORAGE + "2026/December/12.pdf"
+  "2026-12-05": `${SUPABASE_PDF_BASE}/2026/December/05.pdf`,
+  "2026-12-12": `${SUPABASE_PDF_BASE}/2026/December/12.pdf`
 };
 
-
-const UPCOMING = ['2026-12-19', '2026-12-26'];
+const UPCOMING = ["2026-12-19", "2026-12-26"];
 
 const MONTHS = [
   'जनवरी','फरवरी','मार्च','अप्रैल','मई','जून',
@@ -130,7 +127,7 @@ async function openReader(key) {
   $('pdfStatus').hidden = false;
   $('pdfError').hidden = true;
 
-  $('downloadBtn').href = ISSUES[key];
+$('downloadBtn').href = ISSUES[key] + '?download';
   $('downloadBtn').download = key + '.pdf';
 
   window.scrollTo({top:0,behavior:'smooth'});
