@@ -29,3 +29,33 @@
     box-sizing: border-box;
   }
 }
+
+.reader-nav {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.home-btn {
+  background: #172033;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.home-btn:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 560px) {
+  .reader-nav {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .reader-nav .btn {
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+  }
+}
